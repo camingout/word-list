@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HTML Extractor & SEO Tags</title>
+  <title>HTML Extractor &amp; SEO Tags</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -28,11 +28,15 @@
       flex: 1;
       min-width: 0;
       padding: 12px;
-      font-size: 16px;
+      font-size: 16px; /* Запобігає автозуму на iOS */
       border-radius: 8px;
       border: 1px solid #30363d;
       background: #161b22;
       color: #fff;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: #58a6ff;
     }
     button {
       padding: 12px 16px;
@@ -43,6 +47,10 @@
       background: #238636;
       color: #fff;
       cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:active {
+      opacity: 0.8;
     }
     .bar {
       display: flex;
@@ -66,6 +74,10 @@
       color: #e6edf3;
       border: 1px solid #30363d;
       border-radius: 6px;
+    }
+    .btn-sm.is-active {
+      border-color: #58a6ff;
+      color: #79c0ff;
     }
     .legend {
       display: flex;
@@ -120,7 +132,7 @@
       margin: 0;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 13px;
-      line-height: 1.48;
+      line-height: 1.5;
       white-space: pre-wrap;
       word-break: break-word;
       color: #c9d1d9;
@@ -130,7 +142,7 @@
       word-break: normal;
     }
 
-    /* Підсвітка цільових тегів */
+    /* Підсвітка цільових SEO-тегів */
     mark.hl-title {
       background: rgba(88, 166, 255, 0.22);
       color: #79c0ff;
@@ -184,7 +196,7 @@
     </form>
 
     <div class="bar">
-      <span>
+      <span id="statusLabel">
         {% if html_code %}
           Розмір: {{ size_kb }} КБ
         {% else %}
@@ -192,8 +204,9 @@
         {% endif %}
       </span>
       <div class="actions">
+        <button type="button" id="formatBtn" class="btn-sm is-active" onclick="toggleFormat()">Форматувати</button>
         <button type="button" class="btn-sm" onclick="toggleWrap()">Перенос рядків</button>
-        <button type="button" class="btn-sm" onclick="copyHtml()">Копіювати</button>
+        <button type="button" id="copyBtn" class="btn-sm" onclick="copyHtml()">Копіювати</button>
         <a href="{{ url_for('index') }}" style="color:#79c0ff;text-decoration:none;font-size:13px;padding:4px;">На головну</a>
       </div>
     </div>
@@ -235,6 +248,7 @@
       hreflang: true,
       headings: true
     };
+    let isFormatted = true;
 
     function escapeHtml(str) {
       return str
@@ -244,10 +258,16 @@
         .replace(/"/g, "&quot;");
     }
 
-    function highlightHtml(raw) {
-      let safe = escapeHtml(raw);
+    function prettyPrintHtml(raw) {
+      return raw
+        .replace(/>\s*</g, ">\n<")
+        .replace(/\n{2,}/g, "\n")
+        .trim();
+    }
 
-      // Захищаємо вже вставлені <mark>, щоб наступні регулярки не торкалися атрибутів/тегів усередині них
+    function highlightHtml(source) {
+      let safe = escapeHtml(source);
+
       const tokens = [];
       function stash(cls, matchText) {
         if (!activeTags[cls]) return matchText;
@@ -262,7 +282,7 @@
         (m) => stash("title", m)
       );
 
-      // 2. <meta name="description" ...> (у будь-якому порядку атрибутів)
+      // 2. <meta name="description" ...>
       safe = safe.replace(
         /&lt;meta\b(?=[^&]*?\bname\s*=\s*(?:&quot;|')description(?:&quot;|'))[^&]*?\/?&gt;/gi,
         (m) => stash("desc", m)
@@ -296,12 +316,19 @@
         view.textContent = "Тут з'явиться HTML-код сторінки з підсвіткою тегів...";
         return;
       }
-      view.innerHTML = highlightHtml(raw);
+      const prepared = isFormatted ? prettyPrintHtml(raw) : raw;
+      view.innerHTML = highlightHtml(prepared);
     }
 
     function toggleTag(tagKey, btnEl) {
       activeTags[tagKey] = !activeTags[tagKey];
       btnEl.classList.toggle("is-off", !activeTags[tagKey]);
+      renderHighlighted();
+    }
+
+    function toggleFormat() {
+      isFormatted = !isFormatted;
+      document.getElementById("formatBtn").classList.toggle("is-active", isFormatted);
       renderHighlighted();
     }
 
@@ -311,15 +338,24 @@
 
     function copyHtml() {
       const raw = document.getElementById("rawHtml").value || "";
+      const btn = document.getElementById("copyBtn");
       if (!raw) return;
+
+      const onSuccess = () => {
+        const prev = btn.textContent;
+        btn.textContent = "Скопійовано!";
+        setTimeout(() => { btn.textContent = prev; }, 1800);
+      };
+
       if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(raw);
+        navigator.clipboard.writeText(raw).then(onSuccess);
       } else {
         const box = document.getElementById("rawHtml");
         box.hidden = false;
         box.select();
         document.execCommand("copy");
         box.hidden = true;
+        onSuccess();
       }
     }
 
