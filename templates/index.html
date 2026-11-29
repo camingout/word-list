@@ -28,5 +28,24 @@
     </div>
     <button type="submit" class="btn btn-primary btn-sm">Прибрати переноси</button>
 </form>
-    
+
+<hr class="my-3">
+
+<h2 class="h5">Отримати HTML-код сторінки</h2>
+<form action="{{ url_for('extract_html') }}" method="post">
+    <div class="form-group mb-2">
+        <label for="page-url" class="mb-1">Посилання на сторінку сайту</label>
+        <input
+            type="text"
+            name="url"
+            id="page-url"
+            class="form-control form-control-sm"
+            placeholder="https://example.com"
+            autocomplete="off"
+            autocapitalize="none"
+            required
+        >
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm">Отримати HTML</button>
+</form>
 {% endblock %}
