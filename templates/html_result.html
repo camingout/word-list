@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HTML Extractor</title>
+  <title>HTML Extractor & SEO Tags</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 12px;
       font-family: system-ui, -apple-system, sans-serif;
-      background: #121212;
-      color: #e6e6e6;
+      background: #0d1117;
+      color: #e6edf3;
     }
     .wrap {
-      max-width: 900px;
+      max-width: 960px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -30,8 +30,8 @@
       padding: 12px;
       font-size: 16px;
       border-radius: 8px;
-      border: 1px solid #333;
-      background: #1e1e1e;
+      border: 1px solid #30363d;
+      background: #161b22;
       color: #fff;
     }
     button {
@@ -40,7 +40,7 @@
       font-weight: 600;
       border: 0;
       border-radius: 8px;
-      background: #2e7d32;
+      background: #238636;
       color: #fff;
       cursor: pointer;
     }
@@ -51,42 +51,120 @@
       align-items: center;
       justify-content: space-between;
       font-size: 13px;
-      color: #aaa;
+      color: #8b949e;
     }
-    .bar .actions {
+    .actions {
       display: flex;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
     }
     .btn-sm {
-      padding: 8px 12px;
+      padding: 7px 11px;
       font-size: 13px;
-      background: #262626;
-      border: 1px solid #3a3a3a;
+      background: #21262d;
+      color: #e6edf3;
+      border: 1px solid #30363d;
+      border-radius: 6px;
     }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid #30363d;
+      background: #161b22;
+      color: #e6edf3;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .chip.is-off {
+      opacity: 0.4;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-title { background: #58a6ff; }
+    .dot-desc { background: #7ee787; }
+    .dot-canonical { background: #f2cc60; }
+    .dot-hreflang { background: #d2a8ff; }
+    .dot-headings { background: #ffa657; }
+
     .error {
       padding: 10px 12px;
       border-radius: 8px;
-      background: #3b1616;
-      color: #ff9e9e;
+      background: #3d1418;
+      border: 1px solid #6e2027;
+      color: #ffa198;
       font-size: 14px;
     }
-    textarea {
-      width: 100%;
-      height: 72vh;
+    .code-box {
+      height: 70vh;
+      overflow: auto;
       padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #30363d;
+      background: #161b22;
+    }
+    pre {
+      margin: 0;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 13px;
-      line-height: 1.45;
-      border-radius: 8px;
-      border: 1px solid #333;
-      background: #1a1a1a;
-      color: #9be58a;
-      resize: vertical;
+      line-height: 1.48;
       white-space: pre-wrap;
-      overflow-x: auto;
+      word-break: break-word;
+      color: #c9d1d9;
     }
-    textarea.nowrap {
+    pre.nowrap {
       white-space: pre;
+      word-break: normal;
+    }
+
+    /* Підсвітка цільових тегів */
+    mark.hl-title {
+      background: rgba(88, 166, 255, 0.22);
+      color: #79c0ff;
+      border-bottom: 2px solid #58a6ff;
+      border-radius: 3px;
+      padding: 1px 2px;
+    }
+    mark.hl-desc {
+      background: rgba(126, 231, 135, 0.20);
+      color: #aff5b4;
+      border-bottom: 2px solid #7ee787;
+      border-radius: 3px;
+      padding: 1px 2px;
+    }
+    mark.hl-canonical {
+      background: rgba(242, 204, 96, 0.22);
+      color: #f8e3a1;
+      border-bottom: 2px solid #f2cc60;
+      border-radius: 3px;
+      padding: 1px 2px;
+    }
+    mark.hl-hreflang {
+      background: rgba(210, 168, 255, 0.22);
+      color: #e2c5ff;
+      border-bottom: 2px solid #d2a8ff;
+      border-radius: 3px;
+      padding: 1px 2px;
+    }
+    mark.hl-headings {
+      background: rgba(255, 166, 87, 0.22);
+      color: #ffc680;
+      border-bottom: 2px solid #ffa657;
+      border-radius: 3px;
+      padding: 1px 2px;
     }
   </style>
 </head>
@@ -116,31 +194,136 @@
       <div class="actions">
         <button type="button" class="btn-sm" onclick="toggleWrap()">Перенос рядків</button>
         <button type="button" class="btn-sm" onclick="copyHtml()">Копіювати</button>
-        <a href="{{ url_for('index') }}" style="color:#90caf9;align-self:center;text-decoration:none;font-size:13px;">На головну</a>
+        <a href="{{ url_for('index') }}" style="color:#79c0ff;text-decoration:none;font-size:13px;padding:4px;">На головну</a>
       </div>
+    </div>
+
+    <div class="legend" aria-label="Фільтр підсвітки тегів">
+      <button type="button" class="chip" data-tag="title" onclick="toggleTag('title', this)">
+        <span class="dot dot-title"></span>&lt;title&gt;
+      </button>
+      <button type="button" class="chip" data-tag="desc" onclick="toggleTag('desc', this)">
+        <span class="dot dot-desc"></span>description
+      </button>
+      <button type="button" class="chip" data-tag="canonical" onclick="toggleTag('canonical', this)">
+        <span class="dot dot-canonical"></span>canonical
+      </button>
+      <button type="button" class="chip" data-tag="hreflang" onclick="toggleTag('hreflang', this)">
+        <span class="dot dot-hreflang"></span>hreflang
+      </button>
+      <button type="button" class="chip" data-tag="headings" onclick="toggleTag('headings', this)">
+        <span class="dot dot-headings"></span>H1–H6
+      </button>
     </div>
 
     {% if error %}
       <div class="error">{{ error }}</div>
     {% endif %}
 
-    <textarea id="htmlBox" readonly placeholder="Тут з'явиться HTML-код сторінки...">{{ html_code }}</textarea>
+    <div class="code-box">
+      <pre id="codeView"></pre>
+    </div>
+
+    <textarea id="rawHtml" hidden>{{ html_code }}</textarea>
   </div>
 
   <script>
-    function toggleWrap() {
-      document.getElementById("htmlBox").classList.toggle("nowrap");
+    const activeTags = {
+      title: true,
+      desc: true,
+      canonical: true,
+      hreflang: true,
+      headings: true
+    };
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
+
+    function highlightHtml(raw) {
+      let safe = escapeHtml(raw);
+
+      // Захищаємо вже вставлені <mark>, щоб наступні регулярки не торкалися атрибутів/тегів усередині них
+      const tokens = [];
+      function stash(cls, matchText) {
+        if (!activeTags[cls]) return matchText;
+        const idx = tokens.length;
+        tokens.push(`<mark class="hl-${cls}">${matchText}</mark>`);
+        return `@@HL_TOKEN_${idx}@@`;
+      }
+
+      // 1. <title>...</title>
+      safe = safe.replace(
+        /&lt;title\b[^&]*?&gt;[\s\S]*?&lt;\/title&gt;/gi,
+        (m) => stash("title", m)
+      );
+
+      // 2. <meta name="description" ...> (у будь-якому порядку атрибутів)
+      safe = safe.replace(
+        /&lt;meta\b(?=[^&]*?\bname\s*=\s*(?:&quot;|')description(?:&quot;|'))[^&]*?\/?&gt;/gi,
+        (m) => stash("desc", m)
+      );
+
+      // 3. <link rel="canonical" ...>
+      safe = safe.replace(
+        /&lt;link\b(?=[^&]*?\brel\s*=\s*(?:&quot;|')canonical(?:&quot;|'))[^&]*?\/?&gt;/gi,
+        (m) => stash("canonical", m)
+      );
+
+      // 4. <link ... hreflang="..." ...>
+      safe = safe.replace(
+        /&lt;link\b(?=[^&]*?\bhreflang\s*=)[^&]*?\/?&gt;/gi,
+        (m) => stash("hreflang", m)
+      );
+
+      // 5. Заголовки <h1>..<h6> та закриваючі теги </h1>..</h6>
+      safe = safe.replace(
+        /&lt;\/?h[1-6]\b[^&]*?&gt;/gi,
+        (m) => stash("headings", m)
+      );
+
+      return safe.replace(/@@HL_TOKEN_(\d+)@@/g, (_, i) => tokens[Number(i)]);
+    }
+
+    function renderHighlighted() {
+      const raw = document.getElementById("rawHtml").value || "";
+      const view = document.getElementById("codeView");
+      if (!raw) {
+        view.textContent = "Тут з'явиться HTML-код сторінки з підсвіткою тегів...";
+        return;
+      }
+      view.innerHTML = highlightHtml(raw);
+    }
+
+    function toggleTag(tagKey, btnEl) {
+      activeTags[tagKey] = !activeTags[tagKey];
+      btnEl.classList.toggle("is-off", !activeTags[tagKey]);
+      renderHighlighted();
+    }
+
+    function toggleWrap() {
+      document.getElementById("codeView").classList.toggle("nowrap");
+    }
+
     function copyHtml() {
-      const box = document.getElementById("htmlBox");
-      if (!box.value) return;
+      const raw = document.getElementById("rawHtml").value || "";
+      if (!raw) return;
       if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(box.value);
+        navigator.clipboard.writeText(raw);
       } else {
+        const box = document.getElementById("rawHtml");
+        box.hidden = false;
         box.select();
         document.execCommand("copy");
+        box.hidden = true;
       }
     }
+
+    renderHighlighted();
   </script>
 </body>
 </html>
