@@ -296,67 +296,72 @@
     function highlightHtml(source) {
       const parser = new DOMParser();
       const doc = parser.parseFromString(source, "text/html");
-      const targets = [];
+      const safe = escapeHtml(source);
+      const needles = [];
+
+      function addNeedle(cls, rawStr) {
+        if (!rawStr) return;
+        needles.push({ cls, text: rawStr });
+        if (rawStr.endsWith(">") && !rawStr.endsWith("/>")) {
+          needles.push({ cls, text: rawStr.slice(0, -1) + " />" });
+        }
+      }
 
       if (activeTags.title) {
-        doc.querySelectorAll("title").forEach((el) => {
-          targets.push({ cls: "title", raw: el.outerHTML });
-        });
+        doc.querySelectorAll("title").forEach((el) => addNeedle("title", el.outerHTML));
       }
 
       if (activeTags.desc) {
-        doc.querySelectorAll('meta[name="description" i]').forEach((el) => {
-          targets.push({ cls: "desc", raw: el.outerHTML });
-        });
+        doc.querySelectorAll('meta[name="description" i]').forEach((el) => addNeedle("desc", el.outerHTML));
+        const descMatches = source.match(/<meta\b[^>]*\bname\s*=\s*["']description["'][^>]*>/gi) || [];
+        descMatches.forEach((m) => needles.push({ cls: "desc", text: m }));
       }
 
       if (activeTags.canonical) {
-        doc.querySelectorAll('link[rel~="canonical" i]').forEach((el) => {
-          targets.push({ cls: "canonical", raw: el.outerHTML });
-        });
+        doc.querySelectorAll('link[rel~="canonical" i]').forEach((el) => addNeedle("canonical", el.outerHTML));
+        const canonMatches = source.match(/<link\b[^>]*\brel\s*=\s*["'][^"']*\bcanonical\b[^"']*["'][^>]*>/gi) || [];
+        canonMatches.forEach((m) => needles.push({ cls: "canonical", text: m }));
       }
 
       if (activeTags.hreflang) {
-        doc.querySelectorAll("link[hreflang]").forEach((el) => {
-          targets.push({ cls: "hreflang", raw: el.outerHTML });
-        });
+        doc.querySelectorAll("link[hreflang]").forEach((el) => addNeedle("hreflang", el.outerHTML));
+        const hreflangMatches = source.match(/<link\b[^>]*\bhreflang\s*=[^>]*>/gi) || [];
+        hreflangMatches.forEach((m) => needles.push({ cls: "hreflang", text: m }));
       }
 
       if (activeTags.headings) {
         doc.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((el) => {
           const tag = el.tagName.toLowerCase();
           const openMatch = el.outerHTML.match(new RegExp(`^<${tag}\\b[^>]*>`, "i"));
-          if (openMatch) {
-            targets.push({ cls: "headings", raw: openMatch[0] });
-          }
-          targets.push({ cls: "headings", raw: `</${tag}>` });
+          if (openMatch) addNeedle("headings", openMatch[0]);
+          addNeedle("headings", `</${tag}>`);
         });
       }
 
-      const uniqueTargets = [];
+      const unique = [];
       const seen = new Set();
-      for (const item of targets) {
-        const key = `${item.cls}::${item.raw}`;
+      for (const n of needles) {
+        const key = `${n.cls}::${n.text}`;
         if (!seen.has(key)) {
           seen.add(key);
-          uniqueTargets.push(item);
+          unique.push(n);
         }
       }
 
-      let safe = escapeHtml(source);
+      let result = safe;
       const tokens = [];
 
-      for (const item of uniqueTargets) {
-        const escapedNeedle = escapeHtml(item.raw);
-        const pattern = new RegExp(escapeRegExp(escapedNeedle), "g");
-        safe = safe.replace(pattern, (match) => {
-          const idx = tokens.length;
+      for (const item of unique) {
+        const escapedTarget = escapeHtml(item.text);
+        const re = new RegExp(escapeRegExp(escapedTarget), "g");
+        result = result.replace(re, (match) => {
+          const id = tokens.length;
           tokens.push(`<mark class="hl-${item.cls}">${match}</mark>`);
-          return `@@HL_TOKEN_${idx}@@`;
+          return `@@HL_TOKEN_${id}@@`;
         });
       }
 
-      return safe.replace(/@@HL_TOKEN_(\d+)@@/g, (_, i) => tokens[Number(i)]);
+      return result.replace(/@@HL_TOKEN_(\d+)@@/g, (_, idx) => tokens[Number(idx)]);
     }
 
     function renderHighlighted() {
