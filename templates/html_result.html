@@ -28,7 +28,7 @@
       flex: 1;
       min-width: 0;
       padding: 12px;
-      font-size: 16px; /* Запобігає автозуму на iOS */
+      font-size: 16px;
       border-radius: 8px;
       border: 1px solid #30363d;
       background: #161b22;
@@ -142,7 +142,6 @@
       word-break: normal;
     }
 
-    /* Підсвітка цільових SEO-тегів */
     mark.hl-title {
       background: rgba(88, 166, 255, 0.22);
       color: #79c0ff;
@@ -258,6 +257,10 @@
         .replace(/"/g, "&quot;");
     }
 
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
     function prettyPrintHtml(raw) {
       return raw
         .replace(/>\s*</g, ">\n<")
@@ -266,45 +269,67 @@
     }
 
     function highlightHtml(source) {
-      let safe = escapeHtml(source);
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(source, "text/html");
+      const targets = [];
 
-      const tokens = [];
-      function stash(cls, matchText) {
-        if (!activeTags[cls]) return matchText;
-        const idx = tokens.length;
-        tokens.push(`<mark class="hl-${cls}">${matchText}</mark>`);
-        return `@@HL_TOKEN_${idx}@@`;
+      if (activeTags.title) {
+        doc.querySelectorAll("title").forEach((el) => {
+          targets.push({ cls: "title", raw: el.outerHTML });
+        });
       }
 
-      // 1. <title>...</title>
-      safe = safe.replace(
-        /&lt;title\b[^&]*?&gt;[\s\S]*?&lt;\/title&gt;/gi,
-        (m) => stash("title", m)
-      );
+      if (activeTags.desc) {
+        doc.querySelectorAll('meta[name="description" i]').forEach((el) => {
+          targets.push({ cls: "desc", raw: el.outerHTML });
+        });
+      }
 
-      // 2. <meta name="description" ...>
-      safe = safe.replace(
-        /&lt;meta\b(?=[^&]*?\bname\s*=\s*(?:&quot;|')description(?:&quot;|'))[^&]*?\/?&gt;/gi,
-        (m) => stash("desc", m)
-      );
+      if (activeTags.canonical) {
+        doc.querySelectorAll('link[rel~="canonical" i]').forEach((el) => {
+          targets.push({ cls: "canonical", raw: el.outerHTML });
+        });
+      }
 
-      // 3. <link rel="canonical" ...>
-      safe = safe.replace(
-        /&lt;link\b(?=[^&]*?\brel\s*=\s*(?:&quot;|')canonical(?:&quot;|'))[^&]*?\/?&gt;/gi,
-        (m) => stash("canonical", m)
-      );
+      if (activeTags.hreflang) {
+        doc.querySelectorAll("link[hreflang]").forEach((el) => {
+          targets.push({ cls: "hreflang", raw: el.outerHTML });
+        });
+      }
 
-      // 4. <link ... hreflang="..." ...>
-      safe = safe.replace(
-        /&lt;link\b(?=[^&]*?\bhreflang\s*=)[^&]*?\/?&gt;/gi,
-        (m) => stash("hreflang", m)
-      );
+      if (activeTags.headings) {
+        doc.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((el) => {
+          const tag = el.tagName.toLowerCase();
+          const openMatch = el.outerHTML.match(new RegExp(`^<${tag}\\b[^>]*>`, "i"));
+          if (openMatch) {
+            targets.push({ cls: "headings", raw: openMatch[0] });
+          }
+          targets.push({ cls: "headings", raw: `</${tag}>` });
+        });
+      }
 
-      // 5. Заголовки <h1>..<h6> та закриваючі теги </h1>..</h6>
-      safe = safe.replace(
-        /&lt;\/?h[1-6]\b[^&]*?&gt;/gi,
-        (m) => stash("headings", m)
-      );
+      const uniqueTargets = [];
+      const seen = new Set();
+      for (const item of targets) {
+        const key = `${item.cls}::${item.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          uniqueTargets.push(item);
+        }
+      }
+
+      let safe = escapeHtml(source);
+      const tokens = [];
+
+      for (const item of uniqueTargets) {
+        const escapedNeedle = escapeHtml(item.raw);
+        const pattern = new RegExp(escapeRegExp(escapedNeedle), "g");
+        safe = safe.replace(pattern, (match) => {
+          const idx = tokens.length;
+          tokens.push(`<mark class="hl-${item.cls}">${match}</mark>`);
+          return `@@HL_TOKEN_${idx}@@`;
+        });
+      }
 
       return safe.replace(/@@HL_TOKEN_(\d+)@@/g, (_, i) => tokens[Number(i)]);
     }
