@@ -20,6 +20,28 @@
       flex-direction: column;
       gap: 10px;
     }
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .btn-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #e6edf3;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      text-decoration: none;
+    }
+    .btn-home:active {
+      opacity: 0.8;
+    }
     form {
       display: flex;
       gap: 8px;
@@ -181,6 +203,10 @@
 </head>
 <body>
   <div class="wrap">
+    <div class="top-nav">
+      <a href="/" class="btn-home">← На головну seotools</a>
+    </div>
+
     <form method="post" action="{{ url_for('extract_html') }}">
       <input
         type="text"
@@ -206,7 +232,6 @@
         <button type="button" id="formatBtn" class="btn-sm is-active" onclick="toggleFormat()">Форматувати</button>
         <button type="button" class="btn-sm" onclick="toggleWrap()">Перенос рядків</button>
         <button type="button" id="copyBtn" class="btn-sm" onclick="copyHtml()">Копіювати</button>
-        <a href="{{ url_for('index') }}" style="color:#79c0ff;text-decoration:none;font-size:13px;padding:4px;">На головну</a>
       </div>
     </div>
 
