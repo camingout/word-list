@@ -1,7 +1,57 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h2 class="h5 mt-3">{% block title %} Розділити текст {% endblock %}</h2>
+<style>
+  .theme-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 8px;
+  }
+
+  body.dark-theme {
+    background-color: #0d1117;
+    color: #e6edf3;
+  }
+  body.dark-theme .form-control {
+    background-color: #161b22;
+    color: #e6edf3;
+    border-color: #30363d;
+  }
+  body.dark-theme .form-control:focus {
+    background-color: #161b22;
+    color: #ffffff;
+    border-color: #58a6ff;
+    box-shadow: 0 0 0 0.2rem rgba(88, 166, 255, 0.25);
+  }
+  body.dark-theme .form-control::placeholder {
+    color: #8b949e;
+  }
+  body.dark-theme hr {
+    border-top-color: #30363d;
+  }
+  body.dark-theme .btn-primary {
+    background-color: #238636;
+    border-color: #2ea043;
+  }
+  body.dark-theme .btn-primary:hover {
+    background-color: #2ea043;
+    border-color: #3fb950;
+  }
+  body.dark-theme .btn-theme {
+    background-color: #21262d;
+    color: #e6edf3;
+    border-color: #30363d;
+  }
+</style>
+
+<div class="theme-bar">
+  <button type="button" id="themeToggleBtn" class="btn btn-outline-secondary btn-sm btn-theme" onclick="toggleDarkTheme()">
+    🌙 Темна тема
+  </button>
+</div>
+
+<h2 class="h5 mt-2">{% block title %} Розділити текст {% endblock %}</h2>
 <form action="{{ url_for('final') }}" method="post">
     <div class="form-group mb-2">
         <label for="split-content" class="mb-1">Текст, який потрібно розділити</label>
@@ -48,4 +98,33 @@
     </div>
     <button type="submit" class="btn btn-primary btn-sm">Отримати HTML</button>
 </form>
+
+<script>
+  const THEME_STORAGE_KEY = "seotools_dark_theme";
+
+  function applyTheme(isDark) {
+    document.body.classList.toggle("dark-theme", isDark);
+    const btn = document.getElementById("themeToggleBtn");
+    if (btn) {
+      btn.textContent = isDark ? "☀️ Світла тема" : "🌙 Темна тема";
+    }
+  }
+
+  function toggleDarkTheme() {
+    const nextState = !document.body.classList.contains("dark-theme");
+    localStorage.setItem(THEME_STORAGE_KEY, nextState ? "1" : "0");
+    applyTheme(nextState);
+  }
+
+  (function initTheme() {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "1" || saved === "0") {
+      applyTheme(saved === "1");
+    } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      applyTheme(true);
+    } else {
+      applyTheme(false);
+    }
+  })();
+</script>
 {% endblock %}
